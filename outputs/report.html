@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leveraging Hospital Admission Data for Predictive Analytics</title>
+  <style>
+    /* ── Base ─────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 11.5pt;
+      line-height: 1.75;
+      color: #1a1a1a;
+      background: #fff;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 60px 48px 80px;
+    }
+
+    /* ── Typography ───────────────────────────────────────────────────────── */
+    h1 {
+      font-size: 16pt;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 10.5pt;
+      color: #555;
+      margin-bottom: 4px;
+      font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+
+    .meta-divider {
+      border: none;
+      border-top: 1px solid #ccc;
+      margin: 20px 0 30px;
+    }
+
+    h2 {
+      font-size: 13pt;
+      font-weight: bold;
+      margin-top: 36px;
+      margin-bottom: 12px;
+    }
+
+    h3 {
+      font-size: 11.5pt;
+      font-weight: bold;
+      margin-top: 24px;
+      margin-bottom: 8px;
+      padding-left: 12px;
+    }
+
+    h4 {
+      font-size: 11pt;
+      font-weight: bold;
+      margin-top: 18px;
+      margin-bottom: 6px;
+      padding-left: 24px;
+    }
+
+    p {
+      margin-bottom: 12px;
+      text-align: justify;
+    }
+
+    /* ── Sections ─────────────────────────────────────────────────────────── */
+    section { margin-bottom: 8px; }
+
+    /* ── Tables ───────────────────────────────────────────────────────────── */
+    .table-wrap {
+      margin: 20px 0 6px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5pt;
+      font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+
+    thead tr {
+      background: #f0f0f0;
+    }
+
+    th {
+      padding: 7px 10px;
+      border: 1px solid #bbb;
+      text-align: left;
+      font-weight: bold;
+    }
+
+    td {
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+    }
+
+    tr:nth-child(even) td { background: #fafafa; }
+
+    .section-header td {
+      background: #e8e8e8;
+      font-weight: bold;
+      font-style: italic;
+    }
+
+    .table-caption {
+      font-size: 9.5pt;
+      color: #444;
+      font-style: italic;
+      margin-bottom: 20px;
+      font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+
+    /* best model highlight */
+    .best { font-weight: bold; color: #1a5c2a; }
+
+    /* ── Figures ──────────────────────────────────────────────────────────── */
+    .figure {
+      margin: 28px 0 8px;
+      text-align: center;
+    }
+
+    .figure img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+
+    .figure-caption {
+      font-size: 9.5pt;
+      color: #444;
+      font-style: italic;
+      margin-top: 6px;
+      font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+
+    .figure-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 28px 0 8px;
+    }
+
+    .figure-2col .figure { margin: 0; }
+
+    /* ── Abstract box ─────────────────────────────────────────────────────── */
+    .abstract-box {
+      background: #f7f7f7;
+      border-left: 3px solid #888;
+      padding: 14px 18px;
+      margin: 24px 0 28px;
+      font-size: 10.5pt;
+      font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+
+    .abstract-box strong { display: block; margin-bottom: 6px; }
+
+    /* ── Highlight callout ────────────────────────────────────────────────── */
+    .callout {
+      background: #f0f4fa;
+      border-left: 3px solid #3a6ea5;
+      padding: 10px 16px;
+      margin: 14px 0;
+      font-size: 10.5pt;
+      font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+
+    /* ── References ───────────────────────────────────────────────────────── */
+    .references p {
+      font-size: 10pt;
+      text-indent: -24px;
+      padding-left: 24px;
+      margin-bottom: 8px;
+    }
+
+    /* ── Print styles ─────────────────────────────────────────────────────── */
+    @media print {
+      body { padding: 0; font-size: 10.5pt; }
+      .figure img { max-width: 95%; }
+      .abstract-box, .callout { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ TITLE PAGE -->
+<h1>Leveraging Hospital Admission Data for Predictive Analytics</h1>
+<p class="subtitle">Kaung Khant Tin &nbsp;·&nbsp; MSc Data Science</p>
+<p class="subtitle">Hospital Admissions Dataset · 14,861 patients · 2017–2019</p>
+<hr class="meta-divider">
+
+<!-- ══════════════════════════════════════════════════════════════ ABSTRACT -->
+<div class="abstract-box">
+  <strong>Abstract</strong>
+  This study applies a full data science pipeline — from SQL-based ETL to interpretable machine learning — to a real-world hospital admissions dataset covering 14,861 patients (April 2017 – March 2019). The two primary targets are <em>length of stay (LOS)</em>, modelled with Poisson regression, and <em>patient outcome</em> (discharge vs. expiry), addressed as a binary classification problem using Logistic Regression, XGBoost, and Random Forest. Class imbalance (7.4% expiry rate) is handled explicitly via class weighting. XGBoost achieves the highest F2-score (0.744) and ROC-AUC (0.959). SHAP value analysis identifies emergency admission status, cardiogenic shock, urea, TLC, and glucose as the strongest predictors of mortality.
+</div>
+
+<div style="margin: -8px 0 28px; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #444;">
+  <strong>Skills &amp; Tools:</strong>
+  SQL (SQLite · ETL · JOINs · window functions · CTEs) &nbsp;·&nbsp;
+  Python (pandas · numpy · scikit-learn · XGBoost · statsmodels · SHAP) &nbsp;·&nbsp;
+  Statistical Testing (Mann-Whitney U · Pearson correlation · Poisson GLM) &nbsp;·&nbsp;
+  Machine Learning (Logistic Regression · Random Forest · XGBoost · F2-score · ROC-AUC · SHAP) &nbsp;·&nbsp;
+  Visualisation (matplotlib · seaborn)
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ 1. INTRODUCTION -->
+<section>
+<h2>1. Introduction</h2>
+
+<p>Data and data-driven decision-making play a major role in today's world, particularly in hospital management and clinical practice. Hospitals handle large volumes of patient records spanning administrative, clinical, and laboratory domains. When properly integrated and analysed, these records can yield actionable insights — supporting patient risk stratification, resource allocation, and early intervention for high-risk individuals.</p>
+
+<p>Predicting key patient-centred metrics, such as length of stay and discharge outcome, provides significant operational benefits: it enables clinicians to allocate beds and staffing more effectively, intervene promptly for at-risk patients, and improve overall care quality. Achieving this requires a pipeline that moves seamlessly from raw data to interpretable, clinically grounded models.</p>
+
+<p>The main objective of this study is to identify key determinants of patient length of stay and to predict discharge outcomes using hospital admission data. The analysis follows a structured pipeline: SQL-based data ingestion and exploration, cleaning and feature engineering, exploratory data analysis (univariate, time series, and bivariate), and finally multivariate modelling with model comparison and SHAP-based interpretability.</p>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ 2. DATA & QUESTIONS -->
+<section>
+<h2>2. Data &amp; Analytical Questions</h2>
+
+<p>Nine datasets of hospital admissions from 2017 to 2019 were used, spanning three domains:</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Domain</th><th>Files</th><th>Key Fields</th></tr></thead>
+  <tbody>
+    <tr><td>Registration</td><td>3 (one per year)</td><td>Serial number (SNO), age, gender, rural/urban, admission type, stay duration, outcome</td></tr>
+    <tr><td>Clinical</td><td>3 (one per year)</td><td>Smoking, alcohol, DM, HTN, CKD, 28 comorbidity flags</td></tr>
+    <tr><td>Laboratory</td><td>3 (one per year)</td><td>Haemoglobin, TLC, platelets, glucose, urea, creatinine, BNP</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-caption">Table 1: Source Datasets</p>
+
+<p>Data were ingested via a Python ETL pipeline into a SQLite database, with SQL used for initial exploration and quality checks before export to a unified analytical dataset. <em>(Notebook 01: data ingestion &amp; SQL)</em></p>
+
+<h3>2.1 Univariate Analysis</h3>
+<p><em>What are the summary statistics for each feature in the dataset?</em> The purpose is to characterise individual variable distributions, identify skewness, and flag outliers before modelling.</p>
+
+<h3>2.2 Time Series Analysis</h3>
+<p><em>How do monthly hospital admissions and co-morbidity burden trend over the three-year period?</em> Temporal patterns help administrators anticipate seasonal peaks and allocate resources effectively.</p>
+
+<h3>2.3 Bivariate Analysis</h3>
+<p><em>How do patient demographics and medical history relate to LOS and outcome?</em> Exploring pairwise relationships identifies significant predictors before inclusion in multivariate models.</p>
+
+<h3>2.4 Multivariate Analysis</h3>
+<p><em>How do combined demographic, clinical, and laboratory variables influence LOS and patient outcome?</em> Multiple predictors are combined to build and compare predictive models.</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════ 3. ANALYSIS -->
+<section>
+<h2>3. Analysis</h2>
+
+<h3>3.1 Data Preparation &amp; Feature Engineering <small style="font-weight:normal; font-size:9pt; color:#666;">(Notebooks 01–02)</small></h3>
+
+<p>Nine source files were loaded into three SQLite tables (registration, clinical, laboratory) and joined on the patient serial number (SNO). The DAMA ("Discharged Against Medical Advice") outcome was excluded to retain only clinically standard discharge categories. The final unified dataset contains <strong>14,861 patients × 59 columns</strong> with no remaining missing values after imputation.</p>
+
+<p>Missing values were confined entirely to laboratory columns. BNP had the highest missingness (58.2%) and was imputed with the median (robust to its right-skewed distribution); all other lab columns were imputed with the column mean.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Column</th><th>Missing Count</th><th>Missing %</th><th>Strategy</th></tr></thead>
+  <tbody>
+    <tr><td>BNP</td><td>8,648</td><td>58.2%</td><td>Median</td></tr>
+    <tr><td>Glucose</td><td>706</td><td>4.75%</td><td>Mean</td></tr>
+    <tr><td>Platelets</td><td>252</td><td>1.70%</td><td>Mean</td></tr>
+    <tr><td>TLC</td><td>242</td><td>1.63%</td><td>Mean</td></tr>
+    <tr><td>Haemoglobin</td><td>222</td><td>1.49%</td><td>Mean</td></tr>
+    <tr><td>Creatinine</td><td>215</td><td>1.45%</td><td>Mean</td></tr>
+    <tr><td>Urea</td><td>207</td><td>1.39%</td><td>Mean</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-caption">Table 2: Missing Value Audit &amp; Imputation Strategy</p>
+
+<p>Two engineered features were created: <strong>No_of_Comorbidity</strong> (count of active comorbid conditions per patient) and <strong>Age_Group</strong> (≤60 vs. 61+). Laboratory and duration columns were log<sub>1p</sub>-transformed and min-max normalised to [0, 1] to reduce skew and improve model compatibility.</p>
+
+<h3>3.2 Univariate Analysis <small style="font-weight:normal; font-size:9pt; color:#666;">(Notebook 03)</small></h3>
+
+<p>Summary statistics were computed for all numeric features. Mean, median, standard deviation, skewness, and kurtosis are reported. Absolute and relative frequencies are reported for categorical variables.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Feature</th><th>Mean</th><th>Median</th><th>Std Dev</th><th>Min</th><th>Max</th><th>Skewness</th><th>Kurtosis</th></tr></thead>
+  <tbody>
+    <tr><td>Age (years)</td><td>61.37</td><td>62.0</td><td>13.39</td><td>4</td><td>110</td><td>−0.51</td><td>0.67</td></tr>
+    <tr><td>Length of Stay (days)</td><td>6.50</td><td>5.0</td><td>4.97</td><td>1</td><td>98</td><td>3.13</td><td>21.39</td></tr>
+    <tr><td>No. of Comorbidities</td><td>2.03</td><td>2.0</td><td>1.57</td><td>0</td><td>12</td><td>0.95</td><td>1.04</td></tr>
+    <tr><td>Haemoglobin (g/dL)</td><td>12.25</td><td>12.4</td><td>2.30</td><td>3.0</td><td>26.5</td><td>−0.25</td><td>0.31</td></tr>
+    <tr><td>TLC (×10³/µL)</td><td>11.37</td><td>10.1</td><td>6.94</td><td>0.1</td><td>261.0</td><td>10.29</td><td>243.82</td></tr>
+    <tr><td>Platelets (×10³/µL)</td><td>238.86</td><td>228.0</td><td>101.39</td><td>0.6</td><td>1179.0</td><td>1.39</td><td>5.52</td></tr>
+    <tr><td>Glucose (mg/dL)</td><td>162.41</td><td>139.0</td><td>82.11</td><td>1.2</td><td>888.0</td><td>2.06</td><td>6.59</td></tr>
+    <tr><td>Urea (mg/dL)</td><td>49.22</td><td>35.0</td><td>41.25</td><td>0.1</td><td>495.0</td><td>2.99</td><td>13.58</td></tr>
+    <tr><td>Creatinine (mg/dL)</td><td>1.32</td><td>1.0</td><td>1.15</td><td>0.07</td><td>15.63</td><td>4.00</td><td>22.59</td></tr>
+    <tr><td>BNP (pg/mL)</td><td>600.05</td><td>457.0</td><td>655.64</td><td>4.0</td><td>5000.0</td><td>3.81</td><td>17.70</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-caption">Table 3: Statistical Overview of Continuous Variables</p>
+
+<div class="callout">
+  LOS is heavily right-skewed (skewness 3.13, kurtosis 21.4) — most patients stay 3–7 days, but a long tail of complex cases extends to 98 days. TLC shows extreme kurtosis (244), reflecting outliers from acute sepsis presentations. These distributions motivated the log-transform applied prior to modelling.
+</div>
+
+<div class="figure">
+  <img src="figures/numeric_distributions.png" alt="Numeric Distributions">
+  <p class="figure-caption">Figure 1: Distribution of Continuous Variables (red dashed line = median)</p>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Feature</th><th>Category</th><th>Count</th><th>%</th></tr></thead>
+  <tbody>
+    <tr class="section-header"><td colspan="4">Demographics</td></tr>
+    <tr><td>Gender</td><td>Male</td><td>9,405</td><td>63.3%</td></tr>
+    <tr><td>Gender</td><td>Female</td><td>5,456</td><td>36.7%</td></tr>
+    <tr><td>Location</td><td>Urban</td><td>11,393</td><td>76.7%</td></tr>
+    <tr><td>Location</td><td>Rural</td><td>3,468</td><td>23.3%</td></tr>
+    <tr><td>Admission Type</td><td>Emergency</td><td>10,184</td><td>68.5%</td></tr>
+    <tr><td>Admission Type</td><td>OPD</td><td>4,677</td><td>31.5%</td></tr>
+    <tr><td>Outcome</td><td>Discharge</td><td>13,756</td><td>92.6%</td></tr>
+    <tr><td>Outcome</td><td>Expiry</td><td>1,105</td><td>7.4%</td></tr>
+    <tr class="section-header"><td colspan="4">Medical History</td></tr>
+    <tr><td>Diabetes (DM)</td><td>Yes</td><td>4,780</td><td>32.2%</td></tr>
+    <tr><td>Hypertension (HTN)</td><td>Yes</td><td>7,270</td><td>48.9%</td></tr>
+    <tr><td>Chronic Kidney Disease (CKD)</td><td>Yes</td><td>1,391</td><td>9.4%</td></tr>
+    <tr><td>Smoking</td><td>Yes</td><td>734</td><td>4.9%</td></tr>
+    <tr><td>Alcohol</td><td>Yes</td><td>946</td><td>6.4%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-caption">Table 4: Distribution of Key Categorical Features</p>
+
+<div class="figure">
+  <img src="figures/demographics.png" alt="Patient Demographics">
+  <p class="figure-caption">Figure 2: Patient Demographics — Gender, Age Group, Location, Admission Type</p>
+</div>
+
+<div class="figure">
+  <img src="figures/comorbidity_prevalence.png" alt="Comorbidity Prevalence">
+  <p class="figure-caption">Figure 3: Comorbidity Prevalence (red bars > 20%). ACS (36%), Heart Failure (28%), and AKI (22%) are the most prevalent comorbidities.</p>
+</div>
+
+<h3>3.3 Time Series Analysis <small style="font-weight:normal; font-size:9pt; color:#666;">(Notebook 04)</small></h3>
+
+<p>Temporal trends were examined by aggregating admission records to the month-year level. The admission date field was parsed to extract month and year components, enabling calculation of monthly totals, mortality rates, and seasonal averages across the three-year period (April 2017 – March 2019).</p>
+
+<h4>3.3.1 Trends in Hospital Admissions</h4>
+<p>Monthly admissions were plotted alongside a 3-month rolling average to smooth short-term volatility. Mortality rate was tracked on a secondary axis to examine whether seasonal peaks correspond to worse outcomes.</p>
+
+<div class="figure">
+  <img src="figures/monthly_admissions_mortality.png" alt="Monthly Admissions and Mortality">
+  <p class="figure-caption">Figure 4: Monthly Hospital Admissions with 3-Month Rolling Average (top) and Monthly Mortality Rate (bottom)</p>
+</div>
+
+<h4>3.3.2 Seasonal Patterns</h4>
+<p>Averaging admissions by calendar month across all years reveals recurring seasonal patterns independent of year-on-year growth. January emerges as the peak admission month, while April–August shows a mid-year trough.</p>
+
+<div class="figure-2col">
+  <div class="figure">
+    <img src="figures/seasonal_admissions.png" alt="Seasonal Admissions">
+    <p class="figure-caption">Figure 5: Average Monthly Admissions (red = peak month)</p>
+  </div>
+  <div class="figure">
+    <img src="figures/yoy_admissions.png" alt="Year-on-Year Admissions">
+    <p class="figure-caption">Figure 6: Year-on-Year Monthly Admissions Comparison (2017–2019)</p>
+  </div>
+</div>
+
+<h4>3.3.3 Comorbidity Trends Over Time</h4>
+<p>Monthly admission counts were computed separately for the ten most prevalent comorbidities. Acute coronary syndrome (ACS), anaemia, and heart failure dominate throughout the period, remaining consistently high relative to other conditions.</p>
+
+<div class="figure">
+  <img src="figures/comorbidity_timeseries.png" alt="Comorbidity Time Series">
+  <p class="figure-caption">Figure 7: Top 10 Comorbidities — Average Monthly Admissions (2017–2019)</p>
+</div>
+
+<h3>3.4 Bivariate Analysis <small style="font-weight:normal; font-size:9pt; color:#666;">(Notebook 05)</small></h3>
+
+<h4>3.4.1 Length of Stay by Demographics</h4>
+<p>Overlaid histograms compare the LOS distribution across subgroups of each categorical variable. Mann-Whitney U tests (non-parametric, appropriate for count data) assess whether observed differences are statistically significant.</p>
+
+<div class="figure">
+  <img src="figures/los_by_demographics.png" alt="LOS by Demographics">
+  <p class="figure-caption">Figure 8: Length of Stay Distribution by Patient Characteristics</p>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Variable</th><th>Significant?</th><th>p-value</th><th>Clinical Implication</th></tr></thead>
+  <tbody>
+    <tr><td>Age Group (61+ vs ≤60)</td><td>Yes</td><td>&lt;0.0001</td><td>Older patients stay longer (median: 6 vs 5 days)</td></tr>
+    <tr><td>Admission Type (Emergency vs OPD)</td><td>Yes</td><td>&lt;0.0001</td><td>Emergency patients stay 2 days longer on average</td></tr>
+    <tr><td>Diabetes (DM)</td><td>Yes</td><td>&lt;0.0001</td><td>DM patients have longer stays</td></tr>
+    <tr><td>Hypertension (HTN)</td><td>Yes</td><td>0.0022</td><td>HTN associated with modestly longer stays</td></tr>
+    <tr><td>Chronic Kidney Disease (CKD)</td><td>Yes</td><td>&lt;0.0001</td><td>CKD patients stay markedly longer (median 7 vs 5 days)</td></tr>
+    <tr><td>Gender</td><td>Yes</td><td>0.0218</td><td>Statistically significant (p=0.02) but medians identical (5 days for both M and F) — effect size is minimal</td></tr>
+    <tr><td>Location (Rural vs Urban)</td><td>No</td><td>0.873</td><td>No meaningful difference</td></tr>
+    <tr><td>Smoking</td><td>No</td><td>0.614</td><td>No significant effect on LOS</td></tr>
+    <tr><td>Alcohol</td><td>No</td><td>0.215</td><td>No significant effect on LOS</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-caption">Table 5: Mann-Whitney U Test Results — LOS by Demographic Group</p>
+
+<h4>3.4.2 Patient Outcome by Demographics</h4>
+<p>Cross-tabulation heatmaps show the proportion of expiry outcomes within each subgroup. Correlation analysis (Pearson) examines how laboratory values associate with outcome and LOS.</p>
+
+<div class="figure-2col">
+  <div class="figure">
+    <img src="figures/outcome_heatmaps.png" alt="Outcome Heatmaps">
+    <p class="figure-caption">Figure 9: Patient Outcome Proportions (%) by Characteristic</p>
+  </div>
+  <div class="figure">
+    <img src="figures/lab_by_outcome.png" alt="Lab Values by Outcome">
+    <p class="figure-caption">Figure 10: Lab Values by Patient Outcome (box plots)</p>
+  </div>
+</div>
+
+<div class="figure">
+  <img src="figures/correlation_matrix.png" alt="Correlation Matrix">
+  <p class="figure-caption">Figure 11: Pearson Correlation Matrix — Lab Values, LOS &amp; Outcome. Urea (r=0.24) has the strongest positive correlation with mortality; TLC, BNP, and creatinine each follow at r≈0.16.</p>
+</div>
+
+<div class="callout">
+  Urea shows the strongest positive association with expiry (r = 0.24). TLC (r = 0.16), BNP (r = 0.16), and creatinine (r = 0.16) follow — each reflecting a distinct physiological pathway to poor outcomes (renal impairment, infection, cardiac stress). Haemoglobin shows a weak negative correlation (r = −0.10): lower Hb is associated with higher mortality. Glucose (r = 0.06) has negligible linear correlation despite appearing in the SHAP top 5, suggesting its effect is non-linear and interaction-driven.
+</div>
+
+<h3>3.5 Multivariate Analysis <small style="font-weight:normal; font-size:9pt; color:#666;">(Notebook 06)</small></h3>
+
+<h4>3.5.1 Predicting Length of Stay: Poisson Regression</h4>
+<p>LOS is a count variable (integer days, right-skewed) — Poisson regression is the statistically appropriate choice. The dataset was split 80/20 into training and test sets. Predictors included age, admission type, comorbidity count, and scaled laboratory values. Model fit was assessed with McFadden's pseudo-R² and Mean Absolute Error (MAE) on the held-out test set.</p>
+
+<div class="figure">
+  <img src="figures/poisson_residuals.png" alt="Poisson Residuals">
+  <p class="figure-caption">Figure 12: Poisson Regression — Predicted vs Actual LOS and Deviance Residuals</p>
+</div>
+
+<h4>3.5.2 Predicting Patient Outcome: Classification</h4>
+<p>Patient outcome is a binary classification problem (discharge vs. expiry). Three models were trained and compared:</p>
+
+<ul style="margin: 10px 0 14px 32px; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 10.5pt;">
+  <li><strong>Logistic Regression</strong> — regularised linear baseline (C=1, <code>class_weight='balanced'</code>)</li>
+  <li><strong>Random Forest</strong> — parallel ensemble of 100 decision trees (<code>max_depth=8</code>, <code>class_weight='balanced'</code>)</li>
+  <li><strong>XGBoost</strong> — sequential gradient boosting (100 estimators, <code>max_depth=4</code>, <code>scale_pos_weight</code> set to class ratio)</li>
+</ul>
+
+<p>Class imbalance (92.6% discharge / 7.4% expiry) was handled explicitly: <code>class_weight='balanced'</code> for Logistic Regression and Random Forest; <code>scale_pos_weight</code> for XGBoost. A stratified 80/20 train-test split preserved the class ratio.</p>
+
+<p>F2-score was chosen as the primary metric (β=2), giving twice the weight to recall over precision — missing a true expiry is clinically far more costly than a false alarm.</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ 4. FINDINGS -->
+<section>
+<h2>4. Findings</h2>
+
+<h3>4.1 Model Comparison</h3>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F2-Score</th><th>ROC-AUC</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Logistic Regression</td><td>86.3%</td><td>33.0%</td><td>81.5%</td><td>0.630</td><td>0.928</td>
+    </tr>
+    <tr>
+      <td>Random Forest</td><td>93.1%</td><td>52.5%</td><td>81.5%</td><td>0.734</td><td>0.957</td>
+    </tr>
+    <tr>
+      <td class="best">XGBoost</td>
+      <td class="best">92.5%</td>
+      <td class="best">49.6%</td>
+      <td class="best">85.1%</td>
+      <td class="best">0.744 ✓</td>
+      <td class="best">0.959 ✓</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="table-caption">Table 6: Model Performance on Held-Out Test Set (bold = best). F2-score is the primary metric.</p>
+
+<div class="figure">
+  <img src="figures/model_comparison.png" alt="Model Comparison">
+  <p class="figure-caption">Figure 13: Model Performance Comparison — Accuracy, Recall, F2-Score, and ROC-AUC</p>
+</div>
+
+<div class="figure">
+  <img src="figures/confusion_matrix_best.png" alt="Confusion Matrix">
+  <p class="figure-caption">Figure 14: Confusion Matrix — XGBoost (Best Model)</p>
+</div>
+
+<div class="callout">
+  XGBoost achieved the highest F2-score (0.744) and ROC-AUC (0.959). All three models achieved high recall (≥81.5%), which is the clinically critical property — the models successfully identify the majority of patients who will expire. Logistic Regression serves as an interpretable baseline: its comparable recall at lower overall accuracy shows that linear decision boundaries are insufficient, but that its class-weighting strategy is effective.
+</div>
+
+<h3>4.2 Feature Importance &amp; SHAP Analysis</h3>
+
+<p>SHAP (SHapley Additive exPlanations) was applied to the XGBoost model to quantify each feature's contribution to individual predictions. A random sample of 500 test patients was used for computational efficiency.</p>
+
+<div class="figure-2col">
+  <div class="figure">
+    <img src="figures/shap_importance.png" alt="SHAP Feature Importance">
+    <p class="figure-caption">Figure 15: Mean Absolute SHAP Values (Feature Importance)</p>
+  </div>
+  <div class="figure">
+    <img src="figures/shap_beeswarm.png" alt="SHAP Beeswarm">
+    <p class="figure-caption">Figure 16: SHAP Beeswarm — Feature Impact Distribution</p>
+  </div>
+</div>
+
+<div class="callout">
+  <strong>Top predictors of expiry (SHAP analysis):</strong><br>
+  <strong>Emergency admission status</strong> (SHAP = 0.866) is the single dominant predictor — emergency patients are by definition more acutely unwell. <strong>Cardiogenic/other shock</strong> (0.793) ranks second, reflecting its direct link to haemodynamic collapse and death. <strong>Urea</strong> (0.617) is the strongest lab predictor, consistent with acute kidney injury as a driver of in-hospital mortality. <strong>TLC</strong> (0.574) captures infection and inflammatory burden. <strong>Glucose</strong> (0.318) rounds out the top 5, reflecting metabolic derangement in critically ill patients. BNP and creatinine appear further down the ranking.
+</div>
+
+<h3>4.3 Key Findings Summary</h3>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Finding</th><th>Evidence</th></tr></thead>
+  <tbody>
+    <tr><td>Emergency admissions have significantly longer LOS</td><td>Median 6 vs 4 days; Mann-Whitney p &lt; 0.0001</td></tr>
+    <tr><td>Older patients (61+) stay longer and have worse outcomes</td><td>Median LOS 6 vs 5 days; higher expiry proportion in heatmap</td></tr>
+    <tr><td>CKD patients have the longest stays</td><td>Median LOS 7 days vs 5 days; p &lt; 0.0001</td></tr>
+    <tr><td>ACS, Heart Failure, AKI are the dominant comorbidities</td><td>Prevalence 22–36%; consistently highest in time series</td></tr>
+    <tr><td>Admissions peak in January; mid-year trough in April–August</td><td>Seasonal aggregation across 2017–2019</td></tr>
+    <tr><td>Emergency admission &amp; shock are the dominant mortality predictors</td><td>SHAP: is_emergency = 0.866, shock_bin = 0.793</td></tr>
+    <tr><td>Urea is the strongest lab predictor; TLC and glucose follow</td><td>SHAP: urea = 0.617, TLC = 0.574, glucose = 0.318</td></tr>
+    <tr><td>XGBoost best model: F2 = 0.744, AUC = 0.959</td><td>Outperforms LR and RF on primary metric</td></tr>
+    <tr><td>Class imbalance (7.4% expiry) must be handled explicitly</td><td>scale_pos_weight / class_weight='balanced' across all models</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="table-caption">Table 7: Summary of Key Findings</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ 5. CONCLUSION -->
+<section>
+<h2>5. Conclusion</h2>
+
+<p>This study demonstrates a complete data science pipeline applied to real-world hospital admissions data. Beginning with a SQL-based ETL layer, the project progresses through systematic exploratory analysis — univariate, time-series, and bivariate — before building and comparing three classification models for predicting patient mortality.</p>
+
+<p>The XGBoost classifier achieved the strongest performance on the clinically motivated F2-score metric (0.744), while SHAP analysis provided interpretable insights grounded in clinical knowledge. Emergency admission status and cardiogenic shock are the dominant predictors — reflecting patient acuity at presentation. Among lab values, urea is the strongest predictor, consistent with acute kidney injury as a key mortality driver. TLC and glucose highlight the role of infection burden and metabolic derangement. Notably, BNP and creatinine rank lower in SHAP importance for this dataset, likely because emergency admission and shock already capture much of the same severity signal.</p>
+
+<p>Practically, the framework enables two actionable outputs: anticipating resource demand (via the temporal admission patterns identified) and early identification of high-risk patients (via the classification model) to trigger timely clinical interventions. Future directions include incorporating real-time lab values, testing survival analysis approaches for LOS modelling, and validating the model on an independent hospital cohort.</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ 6. REFERENCES -->
+<section class="references">
+<h2>6. References</h2>
+
+<p>Dash, S. (2019). Big data in healthcare: management, analysis and future prospects. <em>Journal of Big Data</em>, 6(1), 1–25.</p>
+
+<p>Dogheim, G. M. (2023). Predicting hospital length of stay using machine learning: a review. <em>Journal of Healthcare Engineering</em>.</p>
+
+<p>Lundberg, S. M., &amp; Lee, S. I. (2017). A unified approach to interpreting model predictions. <em>Advances in Neural Information Processing Systems</em>, 30.</p>
+
+<p>Subrahmanya, S. V. G., et al. (2021). The role of data science in healthcare advancements. <em>Irish Journal of Medical Science</em>, 191(4), 1425–1441.</p>
+
+<p>Chen, T., &amp; Guestrin, C. (2016). XGBoost: A scalable tree boosting system. <em>Proceedings of KDD 2016</em>.</p>
+</section>
+
+<hr class="meta-divider" style="margin-top:48px;">
+<p style="text-align:center; font-size:9pt; color:#888; font-family: 'Segoe UI', sans-serif;">
+  Kaung Khant Tin · Hospital Admissions Predictive Analytics · 2017–2019 · 14,861 patients
+</p>
+
+</body>
+</html>
